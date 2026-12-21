@@ -9,7 +9,9 @@
     "start:dev": "tsc -p tsconfig.build.json && bun --watch dist/main.js",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "bun src/database/migrate.ts",
-    "db:seed": "bun src/database/seed.ts"
+    "db:seed": "bun src/database/seed.ts",
+    "lint": "oxlint src test",
+    "typecheck": "tsc -p tsconfig.build.json --noEmit"
   },
   "dependencies": {
     "@nestjs/common": "^12.7.4",
@@ -30,6 +32,7 @@
     "@types/node": "^26.6.12",
     "@types/pg": "^8.23.1",
     "drizzle-kit": "^0.31.11",
+    "oxlint": "1.50.0",
     "typescript": "^7.1.2"
   }
 }

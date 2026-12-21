@@ -70,20 +70,19 @@ export class ProxyService {
       headers["idempotency-key"] = options.idempotencyKey;
     }
 
-    let body: string | undefined;
+    const init: RequestInit = {
+      method,
+      headers,
+      signal: AbortSignal.timeout(this.timeoutMs),
+    };
     if (options.body !== undefined) {
       headers["content-type"] = "application/json";
-      body = JSON.stringify(options.body);
+      init.body = JSON.stringify(options.body);
     }
 
     let response: Response;
     try {
-      response = await fetch(`${this.baseUrls[upstream]}${path}`, {
-        method,
-        headers,
-        body,
-        signal: AbortSignal.timeout(this.timeoutMs),
-      });
+      response = await fetch(`${this.baseUrls[upstream]}${path}`, init);
     } catch (error) {
       if (isTimeout(error)) {
         throw new GatewayTimeoutException(
