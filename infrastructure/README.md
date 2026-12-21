@@ -82,6 +82,8 @@ Endpoints:
 - Account Service (when built with `docker compose up -d --build`): `127.0.0.1:4001` — Swagger at <http://127.0.0.1:4001/docs>, health at <http://127.0.0.1:4001/health>
 - Ledger Service: `127.0.0.1:4002` — Swagger at <http://127.0.0.1:4002/docs>, health at <http://127.0.0.1:4002/health>
 - Transfer Service: `127.0.0.1:4003` — Swagger at <http://127.0.0.1:4003/docs>, health at <http://127.0.0.1:4003/health>
+- Notification Service: `127.0.0.1:4004` — Swagger at <http://127.0.0.1:4004/docs>, health at <http://127.0.0.1:4004/health>
+- Audit Service: `127.0.0.1:4005` — Swagger at <http://127.0.0.1:4005/docs>, health at <http://127.0.0.1:4005/health>
 
 ## Stop
 
