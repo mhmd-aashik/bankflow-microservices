@@ -121,6 +121,41 @@ services:
       retries: 5
       start_period: 20s
 
+  transfer-service:
+    build:
+      context: ../transfer-service
+      dockerfile: Dockerfile
+    container_name: bankflow-transfer-service
+    restart: unless-stopped
+    environment:
+      PORT: 4003
+      # Service role connects only to its own database inside the Compose network.
+      DATABASE_URL: postgresql://${TRANSFER_DB_USER}:${TRANSFER_DB_PASSWORD}@postgres:5432/transfer_db
+      ACCOUNT_SERVICE_URL: http://account-service:4001
+      LEDGER_SERVICE_URL: http://ledger-service:4002
+      LEDGER_TIMEOUT_MS: ${LEDGER_TIMEOUT_MS:-5000}
+    ports:
+      - "127.0.0.1:4003:4003"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      account-service:
+        condition: service_healthy
+      ledger-service:
+        condition: service_healthy
+    networks:
+      - bankflow
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          'bun -e "fetch(''http://127.0.0.1:4003/health'').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"',
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
 volumes:
   postgres_data:
     name: bankflow-postgres-data
