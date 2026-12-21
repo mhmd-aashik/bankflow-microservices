@@ -84,6 +84,7 @@ Endpoints:
 - Transfer Service: `127.0.0.1:4003` — Swagger at <http://127.0.0.1:4003/docs>, health at <http://127.0.0.1:4003/health>
 - Notification Service: `127.0.0.1:4004` — Swagger at <http://127.0.0.1:4004/docs>, health at <http://127.0.0.1:4004/health>
 - Audit Service: `127.0.0.1:4005` — Swagger at <http://127.0.0.1:4005/docs>, health at <http://127.0.0.1:4005/health>
+- API Gateway: `127.0.0.1:4000` — Swagger at <http://127.0.0.1:4000/docs>, health at <http://127.0.0.1:4000/health>
 
 ## Stop
 
