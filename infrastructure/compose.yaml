@@ -1,0 +1,105 @@
+name: bankflow
+
+# Local development infrastructure for BankFlow.
+# Compose loads variable values from infrastructure/.env (see .env.example).
+# All host ports bind to 127.0.0.1 so nothing is exposed to the LAN.
+
+services:
+  postgres:
+    image: postgres:17.5-alpine
+    container_name: bankflow-postgres
+    restart: unless-stopped
+    environment:
+      # Bootstrap superuser used only for administration and first-run init.
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB:-postgres}
+      # Passed through for initdb/01-init-databases.sh to provision
+      # one isolated role per service database.
+      ACCOUNT_DB_USER: ${ACCOUNT_DB_USER}
+      ACCOUNT_DB_PASSWORD: ${ACCOUNT_DB_PASSWORD}
+      TRANSFER_DB_USER: ${TRANSFER_DB_USER}
+      TRANSFER_DB_PASSWORD: ${TRANSFER_DB_PASSWORD}
+      LEDGER_DB_USER: ${LEDGER_DB_USER}
+      LEDGER_DB_PASSWORD: ${LEDGER_DB_PASSWORD}
+      NOTIFICATION_DB_USER: ${NOTIFICATION_DB_USER}
+      NOTIFICATION_DB_PASSWORD: ${NOTIFICATION_DB_PASSWORD}
+      AUDIT_DB_USER: ${AUDIT_DB_USER}
+      AUDIT_DB_PASSWORD: ${AUDIT_DB_PASSWORD}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      # Runs once, only when the data volume is first initialized.
+      - ./initdb:/docker-entrypoint-initdb.d:ro
+    networks:
+      - bankflow
+    healthcheck:
+      # $$ defers expansion to the container shell so the in-container
+      # POSTGRES_USER / POSTGRES_DB values are used.
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+  rabbitmq:
+    image: rabbitmq:4.1.2-management-alpine
+    container_name: bankflow-rabbitmq
+    hostname: bankflow-rabbitmq
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD}
+    ports:
+      - "127.0.0.1:${RABBITMQ_PORT:-5672}:5672"
+      - "127.0.0.1:${RABBITMQ_MANAGEMENT_PORT:-15672}:15672"
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    networks:
+      - bankflow
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_running"]
+      interval: 10s
+      timeout: 10s
+      retries: 5
+      start_period: 20s
+
+  account-service:
+    build:
+      context: ../account-service
+      dockerfile: Dockerfile
+    container_name: bankflow-account-service
+    restart: unless-stopped
+    environment:
+      PORT: 4001
+      # Service role connects only to its own database inside the Compose network.
+      DATABASE_URL: postgresql://${ACCOUNT_DB_USER}:${ACCOUNT_DB_PASSWORD}@postgres:5432/account_db
+    ports:
+      - "127.0.0.1:4001:4001"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - bankflow
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          'bun -e "fetch(''http://127.0.0.1:4001/health'').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"',
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+volumes:
+  postgres_data:
+    name: bankflow-postgres-data
+  rabbitmq_data:
+    name: bankflow-rabbitmq-data
+
+networks:
+  bankflow:
+    name: bankflow-net
+    driver: bridge
