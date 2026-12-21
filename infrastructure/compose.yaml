@@ -93,6 +93,34 @@ services:
       retries: 5
       start_period: 20s
 
+  ledger-service:
+    build:
+      context: ../ledger-service
+      dockerfile: Dockerfile
+    container_name: bankflow-ledger-service
+    restart: unless-stopped
+    environment:
+      PORT: 4002
+      # Service role connects only to its own database inside the Compose network.
+      DATABASE_URL: postgresql://${LEDGER_DB_USER}:${LEDGER_DB_PASSWORD}@postgres:5432/ledger_db
+    ports:
+      - "127.0.0.1:4002:4002"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - bankflow
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          'bun -e "fetch(''http://127.0.0.1:4002/health'').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"',
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
 volumes:
   postgres_data:
     name: bankflow-postgres-data

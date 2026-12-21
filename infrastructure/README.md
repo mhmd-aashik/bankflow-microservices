@@ -80,6 +80,7 @@ Endpoints:
 - RabbitMQ AMQP: `127.0.0.1:5672`
 - RabbitMQ management UI: <http://127.0.0.1:15672> (login with `RABBITMQ_USER` / `RABBITMQ_PASSWORD`)
 - Account Service (when built with `docker compose up -d --build`): `127.0.0.1:4001` — Swagger at <http://127.0.0.1:4001/docs>, health at <http://127.0.0.1:4001/health>
+- Ledger Service: `127.0.0.1:4002` — Swagger at <http://127.0.0.1:4002/docs>, health at <http://127.0.0.1:4002/health>
 
 ## Stop
 
