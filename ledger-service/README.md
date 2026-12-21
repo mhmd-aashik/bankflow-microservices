@@ -35,9 +35,28 @@ In one PostgreSQL transaction the service:
    with a different payload returns `409`.
 3. Rejects insufficient funds (rolls back everything) and updates balances.
 4. Writes two postings (debit sender, credit recipient).
-5. Writes a `transfer.completed` event to `outbox_events`.
+5. Writes a `transfer.completed.v1` event to `outbox_events`.
 
 All steps commit or roll back together, including the outbox event.
+
+## Outbox publisher
+
+A background publisher polls unsent `outbox_events` (`published_at IS NULL`)
+every `OUTBOX_POLL_INTERVAL_MS` and publishes each event to RabbitMQ:
+
+- Durable topic exchange `RABBITMQ_EXCHANGE` (default `bankflow.events`),
+  asserted on connect.
+- Routing key and `type` = `transfer.completed.v1`.
+- Persistent messages (`deliveryMode 2`), `mandatory: true`, publisher
+  confirms via a confirm channel.
+- An event is marked sent (`published_at`) only after the broker confirms the
+  publish **and** the message was routable (no basic.return).
+- Unroutable / nacked / failed publishes leave `published_at` NULL and are
+  retried on the next poll; broker connection errors are retried as well.
+
+Environment: `RABBITMQ_URL`, `RABBITMQ_EXCHANGE`, `OUTBOX_POLL_INTERVAL_MS`.
+Consumers bind their own queue to the exchange with routing key
+`transfer.completed.v1`.
 
 ## Seed data
 

@@ -172,7 +172,7 @@ export class LedgerService {
       // Transactional outbox: written in the same transaction as the transfer.
       await tx.insert(outboxEvents).values({
         transferId: input.transferId,
-        eventType: "transfer.completed",
+        eventType: "transfer.completed.v1",
         payload: {
           transferId: input.transferId,
           fromAccountId: input.fromAccountId,
